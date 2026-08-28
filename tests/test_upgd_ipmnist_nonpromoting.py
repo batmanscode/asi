@@ -170,6 +170,24 @@ def test_complete_artifact_recomputes_but_can_never_promote(tmp_path: Path) -> N
 
 
 @pytest.mark.unit
+def test_single_seed_artifact_does_not_report_zero_stderr(tmp_path: Path) -> None:
+    paths = _write_shards(tmp_path, seeds=(0,))
+    artifact_path = _write_artifact(tmp_path, paths)
+
+    validation = validate_upgd_ipmnist_artifact(
+        artifact_path,
+        paths,
+        expected_seeds=(0,),
+    )
+    artifact = json.loads(artifact_path.read_text(encoding="utf-8"))
+
+    assert validation.valid, validation.errors
+    for summary in artifact["learners"].values():
+        assert summary["average_online_accuracy_stderr"] is None
+        assert summary["per_task_accuracy_stderr"] == [None] * EXPECTED_CONFIG["n_tasks"]
+
+
+@pytest.mark.unit
 def test_duplicate_expected_seeds_cannot_bypass_artifact_validation(tmp_path: Path) -> None:
     paths = _write_shards(tmp_path, seeds=(0,))
     artifact = tmp_path / "empty-artifact.json"

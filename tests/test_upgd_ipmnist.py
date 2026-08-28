@@ -1278,6 +1278,15 @@ class TestPartialMerge:
 
 
 class TestSummariesAndComparison:
+    def test_single_seed_summary_leaves_stderr_undefined(self):
+        result = _legal_ipmnist_run_result()
+
+        summary = summarize_result(result)
+
+        assert summary["n_seeds"] == 1
+        assert summary["average_online_accuracy_stderr"] is None
+        assert summary["per_task_accuracy_stderr"] == [None] * TINY.n_tasks
+
     def test_summary_and_comparison_flag_logic(self):
         data_x, data_y = _synthetic_dataset(4, N_TRAIN, TINY.input_dim, TINY.n_classes)
         result = run_ipmnist(data_x, data_y, "upgd_w", seeds=(0, 1), config=TINY)

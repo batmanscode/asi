@@ -1196,10 +1196,16 @@ def summarize_result(result: IPMNISTRunResult) -> dict[str, Any]:
     per_seed_first = result.per_task_accuracy[:, :quarter].mean(axis=1)
     per_seed_last = result.per_task_accuracy[:, -quarter:].mean(axis=1)
 
-    def _stderr(values: np.ndarray) -> float:
+    def _stderr(values: np.ndarray) -> float | None:
+        """Return the sample standard error, leaving singleton uncertainty undefined."""
+
         if values.shape[0] < 2:
-            return 0.0
+            return None
         return float(values.std(ddof=1) / math.sqrt(values.shape[0]))
+
+    def _rounded_stderr(values: np.ndarray) -> float | None:
+        stderr = _stderr(values)
+        return None if stderr is None else round(stderr, 6)
 
     return {
         "learner": result.learner,
@@ -1217,7 +1223,7 @@ def summarize_result(result: IPMNISTRunResult) -> dict[str, Any]:
             round(float(v), 6) for v in result.per_task_accuracy.mean(axis=0)
         ],
         "per_task_accuracy_stderr": [
-            round(_stderr(result.per_task_accuracy[:, t]), 6)
+            _rounded_stderr(result.per_task_accuracy[:, t])
             for t in range(result.config.n_tasks)
         ],
         "per_task_plasticity_mean": [

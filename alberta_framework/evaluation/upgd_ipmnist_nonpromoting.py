@@ -536,10 +536,17 @@ def validate_upgd_ipmnist_partials(
     )
 
 
-def _stderr(values: FloatMatrix) -> float:
+def _stderr(values: FloatMatrix) -> float | None:
+    """Return the sample standard error, leaving singleton uncertainty undefined."""
+
     if values.shape[0] < 2:
-        return 0.0
+        return None
     return float(values.std(ddof=1) / math.sqrt(values.shape[0]))
+
+
+def _rounded_stderr(values: FloatMatrix) -> float | None:
+    stderr = _stderr(values)
+    return None if stderr is None else round(stderr, 6)
 
 
 def _expected_summaries(shards: Sequence[_Shard]) -> dict[str, dict[str, object]]:
@@ -571,7 +578,8 @@ def _expected_summaries(shards: Sequence[_Shard]) -> dict[str, dict[str, object]
             "average_plasticity_mean": float(plasticity.mean()),
             "per_task_accuracy_mean": [round(float(value), 6) for value in accuracy.mean(axis=0)],
             "per_task_accuracy_stderr": [
-                round(_stderr(accuracy[:, task]), 6) for task in range(EXPECTED_CONFIG["n_tasks"])
+                _rounded_stderr(accuracy[:, task])
+                for task in range(EXPECTED_CONFIG["n_tasks"])
             ],
             "per_task_plasticity_mean": [
                 round(float(value), 6) for value in plasticity.mean(axis=0)
